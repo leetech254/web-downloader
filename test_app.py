@@ -135,6 +135,21 @@ class DownloaderTests(unittest.TestCase):
         self.assertEqual(missing_token.status_code, 400)
         self.assertIn("security check", missing_token.json["error"])
 
+    @patch("app.socket.getaddrinfo")
+    @patch("app.yt_dlp.YoutubeDL", FakeYoutubeDL)
+    def test_configured_public_origin_is_accepted_when_proxy_host_differs(self, resolver):
+        resolver.side_effect = self.public_dns
+        with patch.object(downloader, "PUBLIC_SITE_URL", "https://public.example.test"):
+            self.client.get("/")
+            with self.client.session_transaction() as browser_session:
+                csrf_token = browser_session["csrf_token"]
+            response = self.client.post(
+                "/api/info",
+                data={"url": "https://example.com/watch", "format": "auto", "quality": "best", "csrf_token": csrf_token},
+                headers={"Origin": "https://public.example.test:443"},
+            )
+        self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
+
     def test_secure_session_cookie_can_be_enabled_for_https(self):
         with patch.dict(downloader.app.config, {"SESSION_COOKIE_SECURE": True}):
             response = self.client.get("/")

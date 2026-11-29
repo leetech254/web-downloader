@@ -291,10 +291,7 @@ def _validate_post_security() -> None:
             parsed_origin = urlsplit(origin)
         except ValueError as exc:
             raise InputError("This request requires a valid same-origin security check.") from exc
-        if (
-            parsed_origin.scheme.casefold() != request.scheme.casefold()
-            or parsed_origin.netloc.casefold() != request.host.casefold()
-        ):
+        if not _origin_matches_request(parsed_origin):
             raise InputError("This request must come from the downloader's own origin (same-origin required).")
 
     expected_token = session.get("csrf_token", "")
@@ -304,6 +301,34 @@ def _validate_post_security() -> None:
             raise InputError("This request failed its security check. Reload the page and retry.")
     elif origin:
         raise InputError("Reload the downloader page before submitting this request.")
+
+
+def _origin_matches_request(parsed_origin) -> bool:
+    """Compare browser and server origins without rejecting proxy-added default ports."""
+    if parsed_origin.scheme.casefold() not in {"http", "https"} or not parsed_origin.hostname:
+        return False
+
+    def normalized(origin_scheme: str, hostname: str, port: int | None) -> tuple[str, str, int | None]:
+        scheme = origin_scheme.casefold()
+        default_port = 443 if scheme == "https" else 80
+        return scheme, hostname.rstrip(".").casefold(), port or default_port
+
+    try:
+        origin_value = normalized(parsed_origin.scheme, parsed_origin.hostname, parsed_origin.port)
+        request_host = urlsplit(f"{request.scheme}://{request.host}")
+        request_value = normalized(request.scheme, request_host.hostname or "", request_host.port)
+    except ValueError:
+        return False
+    if origin_value == request_value:
+        return True
+
+    # A TLS reverse proxy can receive the public browser Origin while Flask sees
+    # an internal host. Only the explicitly configured public origin is accepted.
+    if PUBLIC_SITE_URL:
+        configured = urlsplit(PUBLIC_SITE_URL)
+        configured_value = normalized(configured.scheme, configured.hostname or "", configured.port)
+        return origin_value == configured_value
+    return False
 
 
 def _store_cookie_upload(temp_dir: str) -> str | None:
