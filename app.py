@@ -286,19 +286,27 @@ def _validate_post_security() -> None:
         raise InputError("This request must come from the downloader page, not another site.")
 
     origin = request.headers.get("Origin", "").strip()
+    origin_mismatch = False
     if origin:
         try:
             parsed_origin = urlsplit(origin)
         except ValueError as exc:
             raise InputError("This request requires a valid same-origin security check.") from exc
-        if not _origin_matches_request(parsed_origin):
-            raise InputError("This request must come from the downloader's own origin (same-origin required).")
+        origin_mismatch = not _origin_matches_request(parsed_origin)
 
     expected_token = session.get("csrf_token", "")
     supplied_token = request.form.get("csrf_token", "")
     if expected_token:
         if not supplied_token or not secrets.compare_digest(supplied_token, expected_token):
             raise InputError("This request failed its security check. Reload the page and retry.")
+        # A reverse proxy may rewrite the host Flask sees after the browser has
+        # already established a same-origin request. The session-bound CSRF
+        # token is the stronger browser proof in that case; Fetch Metadata still
+        # rejects cross-site submissions above.
+        if origin_mismatch:
+            return
+    elif origin_mismatch:
+        raise InputError("This request must come from the downloader's own origin (same-origin required).")
     elif origin:
         raise InputError("Reload the downloader page before submitting this request.")
 

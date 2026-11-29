@@ -150,6 +150,26 @@ class DownloaderTests(unittest.TestCase):
             )
         self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
 
+    @patch("app.socket.getaddrinfo")
+    @patch("app.yt_dlp.YoutubeDL", FakeYoutubeDL)
+    def test_valid_csrf_token_handles_rewritten_origin_without_allowing_cross_site_fetch(self, resolver):
+        resolver.side_effect = self.public_dns
+        self.client.get("/")
+        with self.client.session_transaction() as browser_session:
+            csrf_token = browser_session["csrf_token"]
+        data = {"url": "https://example.com/watch", "format": "auto", "quality": "best", "csrf_token": csrf_token}
+        rewritten = self.client.post(
+            "/api/info", data=data,
+            headers={"Origin": "https://browser-domain.example", "Sec-Fetch-Site": "same-origin"},
+        )
+        cross_site = self.client.post(
+            "/api/info", data=data,
+            headers={"Origin": "https://browser-domain.example", "Sec-Fetch-Site": "cross-site"},
+        )
+        self.assertEqual(rewritten.status_code, 200, rewritten.get_data(as_text=True))
+        self.assertEqual(cross_site.status_code, 400)
+        self.assertIn("not another site", cross_site.json["error"])
+
     def test_secure_session_cookie_can_be_enabled_for_https(self):
         with patch.dict(downloader.app.config, {"SESSION_COOKIE_SECURE": True}):
             response = self.client.get("/")
