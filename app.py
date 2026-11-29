@@ -75,6 +75,7 @@ SOCKET_TIMEOUT = max(5, int(os.getenv("SOCKET_TIMEOUT", "30")))
 MAX_DOWNLOAD_BYTES = max(1, int(os.getenv("MAX_DOWNLOAD_BYTES", str(1024**3))))
 MAX_DURATION_SECONDS = max(60, int(os.getenv("MAX_DURATION_SECONDS", str(4 * 60 * 60))))
 MAX_CONCURRENT_JOBS = max(1, int(os.getenv("MAX_CONCURRENT_JOBS", "2")))
+CONCURRENT_FRAGMENT_DOWNLOADS = min(16, max(1, int(os.getenv("CONCURRENT_FRAGMENT_DOWNLOADS", "8"))))
 PREVIEW_LIMIT_PER_MINUTE = max(1, int(os.getenv("PREVIEW_LIMIT_PER_MINUTE", "10")))
 PREVIEW_LIMIT_PER_HOUR = max(1, int(os.getenv("PREVIEW_LIMIT_PER_HOUR", "30")))
 DOWNLOAD_LIMIT_PER_HOUR = max(1, int(os.getenv("DOWNLOAD_LIMIT_PER_HOUR", "3")))
@@ -370,7 +371,7 @@ def _base_options() -> dict:
         "fragment_retries": 3,
         "extractor_retries": 2,
         "file_access_retries": 2,
-        "concurrent_fragment_downloads": 4,
+        "concurrent_fragment_downloads": CONCURRENT_FRAGMENT_DOWNLOADS,
         "max_filesize": MAX_DOWNLOAD_BYTES,
         "cachedir": False,
     }
@@ -811,6 +812,8 @@ def download():
             conditional=True,
             max_age=0,
         )
+        response.headers["X-Accel-Buffering"] = "no"
+        response.headers["Cache-Control"] = "no-store"
         response.response = ClosingIterator(
             response.response,
             lambda directory=temp_dir: shutil.rmtree(directory, ignore_errors=True),

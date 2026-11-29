@@ -5,6 +5,7 @@
   const clearUrlButton = document.getElementById('clear-url-button');
   const previewButton = document.getElementById('preview-button');
   const downloadButton = document.getElementById('download-button');
+  const directDownloadButton = document.getElementById('direct-download-button');
   const videoQuality = document.getElementById('video-quality');
   const customVideoQuality = document.getElementById('custom-video-quality');
   const customVideoLabel = document.getElementById('custom-video-label');
@@ -191,6 +192,10 @@
   function clearPreview() {
     previewKey = '';
     downloadButton.disabled = true;
+    if (directDownloadButton) {
+      directDownloadButton.disabled = false;
+      directDownloadButton.hidden = true;
+    }
     detectedMediaType = 'unknown';
     detectedAudio = null;
     hasPreviewedMedia = false;
@@ -375,6 +380,7 @@
     }
     previewButton.disabled = busy;
     downloadButton.disabled = busy || !previewKey || currentKey() !== previewKey;
+    if (directDownloadButton) directDownloadButton.disabled = busy || !previewKey || currentKey() !== previewKey;
   }
 
   formatRadios.forEach((radio) => radio.addEventListener('change', refreshOptions));
@@ -513,6 +519,7 @@
       message.hidden = true;
       previewKey = requestKey;
       downloadButton.disabled = false;
+      if (directDownloadButton) directDownloadButton.hidden = false;
     } catch (error) {
       showError(currentKey() !== requestKey
         ? 'The link or cookie settings changed while the preview was loading. Preview the current request again.'
@@ -588,12 +595,36 @@
         showSuccess(`Your file is ready. Use “Save ${saveDownload.download} now” below to start the browser download.`);
       } else {
         loading.hidden = true;
-        showError(friendlyNetworkError(error));
+        const messageText = friendlyNetworkError(error);
+        const canUseDirectDownload = error instanceof TypeError || error?.name === 'AbortError';
+        showError(canUseDirectDownload
+          ? `${messageText} Use “Fast browser download” to stream the file directly to your device.`
+          : messageText);
       }
     } finally {
       setFormBusy(false);
       downloadButton.textContent = 'Download media';
     }
+  });
+
+  directDownloadButton?.addEventListener('click', () => {
+    if (!previewKey || currentKey() !== previewKey) {
+      showError('Preview this link again after changing the URL or quality.');
+      directDownloadButton.hidden = true;
+      downloadButton.disabled = true;
+      return;
+    }
+    if (!hasCookieConsent() || !hasBrowserCookieConsent()) return;
+    directDownloadButton.disabled = true;
+    downloadButton.disabled = true;
+    loading.querySelector('.spinner').hidden = true;
+    loadingText.textContent = 'Starting a direct browser download…';
+    downloadProgress.hidden = true;
+    downloadProgressLabel.hidden = false;
+    downloadProgressLabel.textContent = 'Your browser will receive the file without buffering it in this page.';
+    loading.hidden = false;
+    message.hidden = true;
+    form.submit();
   });
 
   refreshOptions();

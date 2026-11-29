@@ -15,6 +15,7 @@ A small Flask interface around [yt-dlp](https://github.com/yt-dlp/yt-dlp) for pr
 - Anonymous, per-client preview and download rate limits with bounded in-memory counters.
 - End-to-end download feedback: the page shows preparation, received bytes, and a completion handoff, while structured errors provide retry or correction guidance.
 - Attachment responses are read by the page to report byte progress, then handed to the browser's Downloads flow. The page temporarily buffers the complete file in browser memory (up to the configured cap, 250 MiB in the public Docker deployment), so large files can use substantial memory.
+- A Fast browser download action submits the original form to the browser's native download manager, avoiding page-level buffering when a mobile browser interrupts the progress path.
 - Playlist rejection, configurable duration and file-size caps, bounded concurrent work, request timeouts, and temporary-file cleanup.
 - No built-in login, analytics, admin PIN, or third-party database integration.
 
@@ -56,6 +57,7 @@ All settings are optional environment variables:
 | `MAX_DOWNLOAD_BYTES` | `1073741824` | Maximum size accepted (1 GiB by default). |
 | `MAX_DURATION_SECONDS` | `14400` | Maximum media duration (4 hours by default). |
 | `MAX_CONCURRENT_JOBS` | `2` | Concurrent extractor jobs per application process. |
+| `CONCURRENT_FRAGMENT_DOWNLOADS` | `8` | yt-dlp fragment parallelism for faster transfers; bounded to `1`–`16`. |
 | `PREVIEW_LIMIT_PER_MINUTE` / `PREVIEW_LIMIT_PER_HOUR` | `10` / `30` | Per-client metadata preview caps. |
 | `DOWNLOAD_LIMIT_PER_HOUR` / `DOWNLOAD_LIMIT_PER_DAY` | `3` / `10` | Per-client download caps. |
 | `MAX_RATE_LIMIT_BUCKETS` | `10000` | Maximum in-memory per-client window buckets; when full, new identities are temporarily rejected rather than growing memory without bound. |

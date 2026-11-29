@@ -21,6 +21,7 @@ class FakeElement {
     this.handlers = {};
     this.children = [];
     this.clickCount = 0;
+    this.submitCount = 0;
     this.blockFirstClick = false;
     this.classList = {
       add: () => {},
@@ -54,6 +55,10 @@ class FakeElement {
     const result = this.handlers.click?.({ preventDefault() {} });
     if (result && typeof result.then === 'function') this.pendingClick = result;
     return result;
+  }
+
+  submit() {
+    this.submitCount += 1;
   }
 
   reportValidity() {
@@ -197,6 +202,7 @@ test('defaults to Auto, identifies video, and keeps a valid preview after format
   await env.preview();
 
   assert.equal(env.elements.get('download-button').disabled, false);
+  assert.equal(env.elements.get('direct-download-button').hidden, false);
   assert.match(env.elements.get('format-guidance').textContent, /Detected video/i);
   assert.match(env.elements.get('preview-details').textContent, /Video/);
   env.formatRadios[1].checked = true;
@@ -205,6 +211,18 @@ test('defaults to Auto, identifies video, and keeps a valid preview after format
   env.elements.get('video-quality').handlers.change();
   assert.equal(env.elements.get('preview').hidden, false);
   assert.equal(env.elements.get('download-button').disabled, false);
+});
+
+test('starts the fast browser download with native form submission after preview', async () => {
+  const env = makeEnvironment(new Response(new Uint8Array([1])));
+  await env.preview();
+
+  const direct = env.elements.get('direct-download-button');
+  assert.equal(direct.hidden, false);
+  direct.click();
+
+  assert.equal(env.form.submitCount, 1);
+  assert.match(env.elements.get('download-progress-label').textContent, /without buffering/i);
 });
 
 test('supports a custom maximum video height without affecting audio mode', async () => {
@@ -380,6 +398,8 @@ test('shows a retryable interruption instead of a success state after a mid-tran
   const message = env.elements.get('message');
   assert.equal(message.className, 'message message-error');
   assert.match(message.textContent, /connection was interrupted/i);
+  assert.match(message.textContent, /Fast browser download/i);
+  assert.equal(env.elements.get('direct-download-button').hidden, false);
   assert.equal(env.elements.get('loading').hidden, true);
   assert.equal(env.elements.get('save-download').hidden, true);
   assert.equal(env.elements.get('download-button').disabled, false);

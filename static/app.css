@@ -232,3 +232,31 @@
   .docs-top-nav { gap: 10px; }
   .playground-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Mobile-friendly download actions */
+.download-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.direct-download-button {
+  border-color: rgba(101, 217, 172, 0.5);
+  background: rgba(43, 146, 108, 0.14);
+  color: #b9f3dc;
+}
+.direct-download-button:hover:not(:disabled),
+.direct-download-button:focus-visible {
+  border-color: #65d9ac;
+  background: rgba(43, 146, 108, 0.25);
+}
+@media (max-width: 600px) {
+  .download-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .download-actions .button {
+    width: 100%;
+  }
+}
