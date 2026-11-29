@@ -7,7 +7,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "https://downloader.example.com",
+      "value": "https://downloader.leetec.online",
       "type": "string"
     },
     {

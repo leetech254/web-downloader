@@ -52,7 +52,7 @@ All settings are optional environment variables:
 | Variable | Default | Purpose |
 | --- | ---: | --- |
 | `PORT` | `5000` | Listening port for the development server/container. |
-| `PUBLIC_SITE_URL` | Manus image: `https://mediagrab-kbljqk2v.manus.space`; Vercel image: empty | Explicit public site origin for canonical, sitemap, and social-image URLs. Do not include a path; on Vercel, set this to the production domain. |
+| `PUBLIC_SITE_URL` | `https://downloader.leetec.online` | Explicit public site origin for canonical, sitemap, and social-image URLs. Do not include a path; set this to your production domain when self-hosting. |
 | `SOCKET_TIMEOUT` | `30` | yt-dlp socket timeout in seconds (minimum 5). |
 | `MAX_DOWNLOAD_BYTES` | `1073741824` | Maximum size accepted (1 GiB by default). |
 | `MAX_DURATION_SECONDS` | `14400` | Maximum media duration (4 hours by default). |
@@ -92,16 +92,34 @@ Vercel function limits still matter for container deployments. Vercel documents 
 
 ## HTTPS integration for another website
 
-If you want to use this downloader or reuse its guide on your own site, deploy it behind a stable HTTPS origin such as `https://downloader.example.com`. Terminate TLS at a trusted reverse proxy, forward the original `Host`, `X-Forwarded-For`, and `X-Forwarded-Proto` values, and set `TRUST_PROXY_HEADERS=1` only when the proxy overwrites those headers and direct Flask access is blocked. Set `PUBLIC_SITE_URL` to the same HTTPS origin and use `SESSION_COOKIE_SECURE=1` in production. Keep `FLASK_SECRET_KEY` stable across workers.
+The public service base URL is `https://downloader.leetec.online`. Public media requests require no account, API key, or SDK. To deploy your own copy, use a stable HTTPS origin such as `https://downloader.example.com`, terminate TLS at a trusted reverse proxy, forward the original `Host`, `X-Forwarded-For`, and `X-Forwarded-Proto` values, and set `TRUST_PROXY_HEADERS=1` only when the proxy overwrites those headers and direct Flask access is blocked. Set `PUBLIC_SITE_URL` to the same HTTPS origin and use `SESSION_COOKIE_SECURE=1` in production. Keep `FLASK_SECRET_KEY` stable across workers.
 
 The browser UI is intentionally same-origin: its preview and download POSTs use a session CSRF token and same-origin request signals. Do not add permissive CORS or disable CSRF to make a different frontend work. For a separate website, either link users to the hosted `/docs` and `/` pages, serve a reverse-proxied copy under the same origin, or make server-side requests from a backend you control. The metadata endpoint can be called server-side, for example:
 
 ```sh
-curl -fsS -X POST https://downloader.example.com/api/info \
+curl -fsS https://downloader.leetec.online/healthz
+
+# Preview metadata as JSON; no API key is required
+curl -fsS -X POST https://downloader.leetec.online/api/info \
   -H 'Accept: application/json' \
-  --data-urlencode 'url=https://source.example/post/123' \
+  --data-urlencode 'url=https://www.youtube.com/watch?v=VIDEO_ID' \
   --data-urlencode 'format=auto' \
   --data-urlencode 'quality=best'
+
+# Download directly; replace MEDIA_URL with a public URL from any supported platform
+MEDIA_URL='https://www.tiktok.com/@creator/video/VIDEO_ID'
+curl -fL -X POST https://downloader.leetec.online/download \
+  -H 'Accept: application/octet-stream' \
+  --data-urlencode "url=$MEDIA_URL" \
+  --data-urlencode 'format=auto' \
+  --data-urlencode 'quality=best' \
+  -o downloaded-media
+
+# MP4: format=mp4 and quality=1080. MP3: format=mp3 and quality=192.
+# The same request shape works for YouTube, TikTok, Instagram, Facebook, X,
+# Reddit, Twitch, Vimeo, SoundCloud, Pinterest, Bluesky, Bilibili, Rumble,
+# Dailymotion, VK, LinkedIn, Tumblr, Weibo, Kick, Telegram embeds, and other
+# currently supported yt-dlp sources.
 ```
 
 When copying the public guide, retain its safety, permissions, privacy, source-platform, and HTTPS notes. Never copy `FLASK_SECRET_KEY`, session cookies, cookie exports, or other deployment values into your site or frontend code. The endpoint remains rate-limited and is not a guaranteed platform-wide API contract.

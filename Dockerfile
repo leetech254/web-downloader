@@ -15,7 +15,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DOWNLOAD_LIMIT_PER_HOUR=3 \
     DOWNLOAD_LIMIT_PER_DAY=10 \
     MAX_RATE_LIMIT_BUCKETS=10000 \
-    PUBLIC_SITE_URL=https://mediagrab-kbljqk2v.manus.space
+    PUBLIC_SITE_URL=https://downloader.leetec.online
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg ca-certificates \

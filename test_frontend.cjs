@@ -222,6 +222,7 @@ test('starts the fast browser download with native form submission after preview
   direct.click();
 
   assert.equal(env.form.submitCount, 1);
+  assert.equal(env.form.target, 'download-frame');
   assert.match(env.elements.get('download-progress-label').textContent, /without buffering/i);
 });
 

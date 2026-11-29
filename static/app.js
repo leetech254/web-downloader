@@ -621,9 +621,10 @@
     loadingText.textContent = 'Starting a direct browser download…';
     downloadProgress.hidden = true;
     downloadProgressLabel.hidden = false;
-    downloadProgressLabel.textContent = 'Your browser will receive the file without buffering it in this page.';
+    downloadProgressLabel.textContent = 'Download started. Your browser receives the file without buffering it in this page; check Downloads when it finishes.';
     loading.hidden = false;
     message.hidden = true;
+    form.target = 'download-frame';
     form.submit();
   });
 

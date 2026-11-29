@@ -80,7 +80,7 @@
     </section>
 
     <section class="panel" aria-label="Download options">
-      <form id="download-form" action="/download" method="post" enctype="multipart/form-data">
+        <form id="download-form" action="/download" method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <label class="field-label" for="url">Media URL</label>
         <div class="url-row" id="url-entry">
@@ -211,6 +211,7 @@
           </div>
         </div>
       </form>
+      <iframe name="download-frame" title="Download transfer" hidden></iframe>
     </section>
 
     <section class="platform-panel" aria-labelledby="platform-title">

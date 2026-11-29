@@ -34,7 +34,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=os.getenv("SESSION_COOKIE_SECURE", "0").strip().lower() in {"1", "true", "yes"},
 )
 
-DEFAULT_PUBLIC_SITE_URL = "https://mediagrab-kbljqk2v.manus.space"
+DEFAULT_PUBLIC_SITE_URL = "https://downloader.leetec.online"
 
 
 def _configured_public_site_url() -> str:
