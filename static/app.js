@@ -22,6 +22,7 @@
   const downloadProgress = document.getElementById('download-progress');
   const downloadProgressLabel = document.getElementById('download-progress-label');
   const saveDownload = document.getElementById('save-download');
+  const retryDownloadButton = document.getElementById('retry-download-button');
   const image = document.getElementById('preview-image');
   const cookieInput = document.getElementById('cookies');
   const cookieAck = document.getElementById('cookie-ack');
@@ -39,6 +40,12 @@
   const browserCookieKeyring = document.getElementById('browser-cookie-keyring');
   const browserCookieAck = document.getElementById('browser-cookie-ack');
   const maxCookieBytes = Number(cookieManager?.dataset.maxBytes || 0);
+  const nativeQualityInput = document.createElement('input');
+  nativeQualityInput.type = 'hidden';
+  nativeQualityInput.name = 'quality';
+  nativeQualityInput.id = 'native-quality';
+  nativeQualityInput.disabled = true;
+  form.appendChild(nativeQualityInput);
   let previewKey = '';
   let downloadObjectUrl = '';
   let detectedMediaType = 'unknown';
@@ -192,6 +199,7 @@
   function clearPreview() {
     previewKey = '';
     downloadButton.disabled = true;
+    nativeQualityInput.disabled = true;
     if (directDownloadButton) {
       directDownloadButton.disabled = false;
       directDownloadButton.hidden = true;
@@ -214,6 +222,7 @@
     downloadProgressLabel.textContent = '';
     saveDownload.hidden = true;
     saveDownload.removeAttribute('href');
+    retryDownloadButton.hidden = true;
     if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
     downloadObjectUrl = '';
   }
@@ -553,6 +562,8 @@
     downloadProgressLabel.textContent = '';
     saveDownload.hidden = true;
     saveDownload.removeAttribute('href');
+    retryDownloadButton.hidden = true;
+    nativeQualityInput.disabled = true;
     if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
     downloadObjectUrl = '';
     loading.querySelector('.spinner').hidden = false;
@@ -576,6 +587,7 @@
       saveDownload.textContent = `Save ${filename} now`;
       saveDownload.hidden = false;
       saveDownload.click();
+      retryDownloadButton.hidden = true;
       loading.querySelector('.spinner').hidden = true;
       loadingText.textContent = 'Transfer finished';
       downloadProgress.hidden = false;
@@ -592,11 +604,13 @@
         downloadProgressLabel.hidden = false;
         downloadProgressLabel.textContent = `${readableBytes(completedBlob.size)} received`;
         saveDownload.hidden = false;
+        retryDownloadButton.hidden = true;
         showSuccess(`Your file is ready. Use “Save ${saveDownload.download} now” below to start the browser download.`);
       } else {
         loading.hidden = true;
         const messageText = friendlyNetworkError(error);
         const canUseDirectDownload = error instanceof TypeError || error?.name === 'AbortError';
+        retryDownloadButton.hidden = false;
         showError(canUseDirectDownload
           ? `${messageText} Use “Fast browser download” to stream the file directly to your device.`
           : messageText);
@@ -605,6 +619,15 @@
       setFormBusy(false);
       downloadButton.textContent = 'Download media';
     }
+  });
+
+  retryDownloadButton?.addEventListener('click', () => {
+    if (!previewKey || currentKey() !== previewKey) {
+      showError('Preview this link again after changing the URL or quality.');
+      retryDownloadButton.hidden = true;
+      return;
+    }
+    downloadButton.click();
   });
 
   directDownloadButton?.addEventListener('click', () => {
@@ -624,6 +647,8 @@
     downloadProgressLabel.textContent = 'Download started. Your browser receives the file without buffering it in this page; check Downloads when it finishes.';
     loading.hidden = false;
     message.hidden = true;
+    nativeQualityInput.value = selectedQuality();
+    nativeQualityInput.disabled = false;
     form.target = 'download-frame';
     form.submit();
   });

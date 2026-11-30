@@ -226,6 +226,25 @@ test('starts the fast browser download with native form submission after preview
   assert.match(env.elements.get('download-progress-label').textContent, /without buffering/i);
 });
 
+test('preserves a custom video height in the fast browser download', async () => {
+  const env = makeEnvironment(new Response(new Uint8Array([1])));
+  const mp4 = env.formatRadios[1];
+  const quality = env.elements.get('video-quality');
+  const custom = env.elements.get('custom-video-quality');
+  env.formatRadios[0].checked = false;
+  mp4.checked = true;
+  quality.value = 'custom';
+  custom.value = '900';
+  mp4.handlers.change();
+  quality.handlers.change();
+  await env.preview();
+
+  env.elements.get('direct-download-button').click();
+  const nativeQuality = env.form.children.find((element) => element.id === 'native-quality');
+  assert.equal(nativeQuality.value, '900');
+  assert.equal(nativeQuality.disabled, false);
+});
+
 test('supports a custom maximum video height without affecting audio mode', async () => {
   const env = makeEnvironment(new Response(new Uint8Array([1])));
   const mp4 = env.formatRadios[1];
@@ -401,6 +420,7 @@ test('shows a retryable interruption instead of a success state after a mid-tran
   assert.match(message.textContent, /connection was interrupted/i);
   assert.match(message.textContent, /Fast browser download/i);
   assert.equal(env.elements.get('direct-download-button').hidden, false);
+  assert.equal(env.elements.get('retry-download-button').hidden, false);
   assert.equal(env.elements.get('loading').hidden, true);
   assert.equal(env.elements.get('save-download').hidden, true);
   assert.equal(env.elements.get('download-button').disabled, false);

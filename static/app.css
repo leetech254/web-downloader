@@ -246,6 +246,10 @@
   background: rgba(43, 146, 108, 0.14);
   color: #b9f3dc;
 }
+.retry-download-button {
+  width: fit-content;
+  max-width: 100%;
+}
 .direct-download-button:hover:not(:disabled),
 .direct-download-button:focus-visible {
   border-color: #65d9ac;

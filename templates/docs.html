@@ -71,7 +71,7 @@
           <li><strong>Copy a public link.</strong> Use the URL of one post or media item. Playlists and collections are not supported.</li>
           <li><strong>Paste it into the downloader.</strong> The page previews a pasted link automatically; you can also select <em>Preview link</em>.</li>
           <li><strong>Review the preview and options.</strong> The preview identifies the source platform and media type. Choose Auto for the recommended source-compatible option, MP3 for audio-only extraction, or MP4 for video.</li>
-          <li><strong>Select Download media.</strong> Follow the transfer status, then save the completed file from your browser.</li>
+          <li><strong>Select Download media.</strong> Follow the transfer status, then save the completed file from your browser. If the progress transfer is interrupted, use Try download again or Fast browser download.</li>
         </ol>
         <a class="docs-inline-link" href="/">Go to Media Downloader</a>
       </section>
@@ -106,7 +106,7 @@
         <ul class="docs-list">
           <li>Only download content you have permission to save, and follow the source site's terms and copyright rules.</li>
           <li>Downloads are processed temporarily on the server and removed after transfer.</li>
-          <li>To show transfer progress, the browser temporarily buffers the file in memory, up to the server's configured {{ (max_download_bytes / 1048576)|round(0)|int }} MiB cap. Large files can use substantial memory.</li>
+          <li>To show transfer progress, the browser temporarily buffers the file in memory, up to the server's configured {{ (max_download_bytes / 1048576)|round(0)|int }} MiB cap. Large files can use substantial memory. Fast browser download streams through the browser's native download manager instead.</li>
           <li>Private or access-restricted posts may not work with this public-link workflow.</li>
         </ul>
       </section>

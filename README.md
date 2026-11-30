@@ -14,6 +14,7 @@ A small Flask interface around [yt-dlp](https://github.com/yt-dlp/yt-dlp) for pr
 - Optional, disabled-by-default yt-dlp cookie reading from a supported browser profile on the same machine as the app.
 - Anonymous, per-client preview and download rate limits with bounded in-memory counters.
 - End-to-end download feedback: the page shows preparation, received bytes, and a completion handoff, while structured errors provide retry or correction guidance.
+- Interrupted buffered transfers show a one-tap retry action; the native mobile path preserves Auto, MP4 preset, custom-height, and MP3 quality selections.
 - Attachment responses are read by the page to report byte progress, then handed to the browser's Downloads flow. The page temporarily buffers the complete file in browser memory (up to the configured cap, 250 MiB in the public Docker deployment), so large files can use substantial memory.
 - A Fast browser download action submits the original form to the browser's native download manager, avoiding page-level buffering when a mobile browser interrupts the progress path.
 - Playlist rejection, configurable duration and file-size caps, bounded concurrent work, request timeouts, and temporary-file cleanup.

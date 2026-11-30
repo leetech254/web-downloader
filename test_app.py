@@ -520,6 +520,10 @@ class DownloaderTests(unittest.TestCase):
         self.assertIn("height<=720", options["format"])
         self.assertNotIn("/best", options["format"].split("/", 1)[-1])
 
+    def test_fragment_download_concurrency_is_configured_and_bounded(self):
+        with patch.object(downloader, "CONCURRENT_FRAGMENT_DOWNLOADS", 8):
+            self.assertEqual(downloader._base_options()["concurrent_fragment_downloads"], 8)
+
     def test_custom_video_height_is_bounded_and_used_as_a_format_selector(self):
         options = downloader._options("mp4", "900", "%(id)s.%(ext)s")
         self.assertEqual(options["format"], "bestvideo[height<=900]+bestaudio/best[height<=900]")
