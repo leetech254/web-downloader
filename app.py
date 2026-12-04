@@ -298,6 +298,13 @@ def _validate_post_security() -> None:
     supplied_token = request.form.get("csrf_token", "")
     if expected_token:
         if not supplied_token or not secrets.compare_digest(supplied_token, expected_token):
+            # Serverless instances can rotate an unsigned fallback session key between
+            # requests. A browser that supplies both a matching Origin and the
+            # same-origin Fetch Metadata signal has independently proven that this is
+            # a page-originated request, so do not strand the public downloader on a
+            # stale token. Account-cookie access has its own strict token check above.
+            if origin and not origin_mismatch and fetch_site == "same-origin":
+                return
             raise InputError("This request failed its security check. Reload the page and retry.")
         # A reverse proxy may rewrite the host Flask sees after the browser has
         # already established a same-origin request. The session-bound CSRF
