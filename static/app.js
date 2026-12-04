@@ -5,6 +5,7 @@
   const clearUrlButton = document.getElementById('clear-url-button');
   const previewButton = document.getElementById('preview-button');
   const notificationCenter = document.getElementById('notification-center');
+  const clearNotificationsButton = document.getElementById('clear-notifications');
   const downloadButton = document.getElementById('download-button');
   const directDownloadButton = document.getElementById('direct-download-button');
   const videoQuality = document.getElementById('video-quality');
@@ -257,9 +258,23 @@
     item.className = `notification notification-${kind}`;
     item.textContent = text;
     item.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.className = 'notification-dismiss';
+    dismiss.setAttribute('aria-label', 'Dismiss notification');
+    dismiss.textContent = '×';
+    dismiss.addEventListener('click', () => item.remove?.());
+    item.appendChild(dismiss);
     notificationCenter.appendChild(item);
+    while (notificationCenter.children.length > 4) notificationCenter.firstElementChild?.remove?.();
+    if (clearNotificationsButton) clearNotificationsButton.hidden = false;
     setTimeout(() => item.remove?.(), kind === 'error' ? 9000 : 6500);
   }
+
+  clearNotificationsButton?.addEventListener('click', () => {
+    notificationCenter?.replaceChildren();
+    clearNotificationsButton.hidden = true;
+  });
 
   function setFormat(value) {
     const radio = formatRadios.find((item) => item.value === value);
@@ -593,6 +608,7 @@
       });
       if (!response.ok) throw new Error(await responseError(response));
       loadingText.textContent = 'Receiving the file…';
+      notify('Source ready. Receiving the file and tracking transfer progress.');
       completedBlob = await readDownload(response);
       if (!completedBlob.size) throw new Error('The server returned an empty file. Please try again.');
       const filename = filenameFromResponse(response);

@@ -69,7 +69,16 @@ class FakeElement {
     this.children = [];
   }
 
+  get firstElementChild() {
+    return this.children[0];
+  }
+
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((child) => child !== this);
+  }
+
   appendChild(child) {
+    child.parent = this;
     this.children.push(child);
     return child;
   }

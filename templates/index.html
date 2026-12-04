@@ -183,7 +183,13 @@
         </div>
 
         <div id="message" class="message" role="status" aria-live="polite" hidden></div>
-        <div id="notification-center" class="notification-center" aria-label="Download notifications" aria-live="polite" aria-atomic="false"></div>
+        <section class="notification-panel" aria-labelledby="notification-title">
+          <div class="notification-toolbar">
+            <h2 id="notification-title">Download activity</h2>
+            <button id="clear-notifications" class="notification-clear" type="button" hidden>Clear</button>
+          </div>
+          <div id="notification-center" class="notification-center" aria-label="Download notifications" aria-live="polite" aria-atomic="false"></div>
+        </section>
 
         <article id="preview" class="preview" hidden aria-live="polite">
           <img id="preview-image" alt="" width="108" height="72" loading="lazy" decoding="async" hidden>
