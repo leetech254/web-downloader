@@ -84,28 +84,32 @@
       <div class="android-app-copy">
         <p class="android-app-kicker">ANDROID APP</p>
         <h2 id="android-app-title">Download the Media Downloader app</h2>
-        <p>Keep Lee Tech in your pocket for faster access on Android. The APK is 135 KB.</p>
+        <p id="android-app-description">Keep Lee Tech in your pocket for faster access on Android. Small APK, quick install, and the same downloader experience.</p>
+        <div class="android-app-meta" aria-label="Android app details"><span>135 KB</span><span>Android</span><span>HTTPS download</span></div>
         <div class="android-app-actions">
           <a class="button button-primary" href="{{ url_for('static', filename='lee-tech-media-downloader.apk', v=static_asset_version) }}" download="lee-tech-media-downloader.apk">Download APK</a>
           <button id="dismiss-android-app" class="button button-secondary" type="button">Not now</button>
         </div>
+        <p class="android-app-install-hint">After downloading, open the file and allow installs from this source if Android asks.</p>
       </div>
     </aside>
 
     <section class="panel" aria-label="Download options">
         <form id="download-form" action="/download" method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <label class="field-label" for="url">Media URL</label>
+        <div class="field-label-row"><label class="field-label" for="url">Paste your media link</label><span class="field-caption">Start here</span></div>
         <div class="url-row" id="url-entry">
-          <input id="url" name="url" type="url" required maxlength="2048" autocomplete="url" inputmode="url" enterkeyhint="go" autocapitalize="none" spellcheck="false" placeholder="https://…" aria-describedby="url-help">
-          <button id="paste-link-button" class="button button-secondary button-compact" type="button">Paste link</button>
-          <button id="clear-url-button" class="button button-secondary button-compact clear-url-button" type="button" aria-label="Clear media URL" hidden>Clear</button>
-          <button id="preview-button" class="button button-primary" type="button">Preview link</button>
+          <div class="url-input-wrap"><span class="url-input-icon" aria-hidden="true">↗</span><input id="url" name="url" type="url" required maxlength="2048" autocomplete="url" inputmode="url" enterkeyhint="go" autocapitalize="none" spellcheck="false" placeholder="Paste a YouTube, TikTok, Instagram or Facebook link" aria-describedby="url-help"></div>
+          <div class="url-actions">
+            <button id="paste-link-button" class="button button-secondary button-compact" type="button">Paste link</button>
+            <button id="clear-url-button" class="button button-secondary button-compact clear-url-button" type="button" aria-label="Clear media URL" hidden>Clear</button>
+            <button id="preview-button" class="button button-primary" type="button">Preview link</button>
+          </div>
         </div>
         {% if cookie_auth_enabled %}
         <p id="url-help" class="hint">Paste a link to one post or media item to preview it automatically, or press Preview link. Account-restricted content works only with a valid cookie file for your own account.</p>
         {% else %}
-        <p id="url-help" class="hint">Paste or drop a public link to preview it automatically, use Paste link, or press Preview link.</p>
+        <p id="url-help" class="hint">Best on mobile: tap Paste link to use your clipboard, or paste into the field and preview the public post automatically.</p>
         {% endif %}
 
         {% if browser_cookies_enabled %}
