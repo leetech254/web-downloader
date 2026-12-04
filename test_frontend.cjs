@@ -213,6 +213,23 @@ test('defaults to Auto, identifies video, and keeps a valid preview after format
   assert.equal(env.elements.get('download-button').disabled, false);
 });
 
+test('shows accessible lifecycle notifications for preview and completed download', async () => {
+  const response = new Response(new Uint8Array([1, 2]), {
+    headers: {
+      'Content-Length': '2',
+      'Content-Type': 'video/mp4',
+      'Content-Disposition': 'attachment; filename="notice.mp4"',
+    },
+  });
+  const env = makeEnvironment(response);
+  const center = env.elements.get('notification-center');
+  await env.preview();
+  assert.ok(center.children.some((item) => /Preview ready/i.test(item.textContent)));
+  await env.submit();
+  assert.ok(center.children.some((item) => /Download complete/i.test(item.textContent)));
+  assert.ok(center.children.every((item) => item.attributes.role === 'status'));
+});
+
 test('starts the fast browser download with native form submission after preview', async () => {
   const env = makeEnvironment(new Response(new Uint8Array([1])));
   await env.preview();

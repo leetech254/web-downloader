@@ -4,6 +4,7 @@
   const pasteLinkButton = document.getElementById('paste-link-button');
   const clearUrlButton = document.getElementById('clear-url-button');
   const previewButton = document.getElementById('preview-button');
+  const notificationCenter = document.getElementById('notification-center');
   const downloadButton = document.getElementById('download-button');
   const directDownloadButton = document.getElementById('direct-download-button');
   const videoQuality = document.getElementById('video-quality');
@@ -250,6 +251,16 @@
     message.hidden = false;
   }
 
+  function notify(text, kind = 'info') {
+    if (!notificationCenter || !text) return;
+    const item = document.createElement('div');
+    item.className = `notification notification-${kind}`;
+    item.textContent = text;
+    item.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    notificationCenter.appendChild(item);
+    setTimeout(() => item.remove?.(), kind === 'error' ? 9000 : 6500);
+  }
+
   function setFormat(value) {
     const radio = formatRadios.find((item) => item.value === value);
     if (radio) radio.checked = true;
@@ -488,6 +499,7 @@
     const requestKey = currentKey();
     previewButton.disabled = true;
     previewButton.textContent = 'Checking…';
+    notify('Checking the link and preparing a media preview.');
     message.textContent = 'Checking the link and loading media details…';
     message.className = 'message';
     message.hidden = false;
@@ -529,7 +541,9 @@
       previewKey = requestKey;
       downloadButton.disabled = false;
       if (directDownloadButton) directDownloadButton.hidden = false;
+      notify('Preview ready. Choose a format and start your download.', 'success');
     } catch (error) {
+      notify('Media preview could not be loaded. Check the link and try again.', 'error');
       showError(currentKey() !== requestKey
         ? 'The link or cookie settings changed while the preview was loading. Preview the current request again.'
         : friendlyNetworkError(error));
@@ -569,6 +583,7 @@
     loading.querySelector('.spinner').hidden = false;
     loading.hidden = false;
     message.hidden = true;
+    notify('Download preparation started. The source is being processed.');
     let completedBlob = null;
     try {
       const response = await fetch('/download', {
@@ -595,6 +610,7 @@
       downloadProgressLabel.hidden = false;
       downloadProgressLabel.textContent = `${readableBytes(completedBlob.size)} received · save link ready`;
       showSuccess(`File received: ${filename}. If the automatic save did not start, use “Save ${filename} now” below. Check your browser’s Downloads list; the app cannot confirm a disk save.`);
+      notify(`Download complete: ${filename} is ready in your browser.`, 'success');
     } catch (error) {
       if (completedBlob && downloadObjectUrl) {
         loading.querySelector('.spinner').hidden = true;
@@ -606,6 +622,7 @@
         saveDownload.hidden = false;
         retryDownloadButton.hidden = true;
         showSuccess(`Your file is ready. Use “Save ${saveDownload.download} now” below to start the browser download.`);
+        notify('The file is ready. Use the Save link to finish downloading.', 'success');
       } else {
         loading.hidden = true;
         const messageText = friendlyNetworkError(error);
@@ -614,6 +631,7 @@
         showError(canUseDirectDownload
           ? `${messageText} Use “Fast browser download” to stream the file directly to your device.`
           : messageText);
+        notify('Download interrupted. Use Try download again or Fast browser download.', 'error');
       }
     } finally {
       setFormBusy(false);
@@ -647,6 +665,7 @@
     downloadProgressLabel.textContent = 'Download started. Your browser receives the file without buffering it in this page; check Downloads when it finishes.';
     loading.hidden = false;
     message.hidden = true;
+    notify('Fast browser download started. Check your Downloads list when it finishes.');
     nativeQualityInput.value = selectedQuality();
     nativeQualityInput.disabled = false;
     form.target = 'download-frame';
