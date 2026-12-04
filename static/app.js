@@ -6,6 +6,8 @@
   const previewButton = document.getElementById('preview-button');
   const notificationCenter = document.getElementById('notification-center');
   const clearNotificationsButton = document.getElementById('clear-notifications');
+  const androidAppPromo = document.getElementById('android-app-promo');
+  const dismissAndroidApp = document.getElementById('dismiss-android-app');
   const downloadButton = document.getElementById('download-button');
   const directDownloadButton = document.getElementById('direct-download-button');
   const videoQuality = document.getElementById('video-quality');
@@ -23,6 +25,7 @@
   const loadingText = document.getElementById('loading-text');
   const downloadProgress = document.getElementById('download-progress');
   const downloadProgressLabel = document.getElementById('download-progress-label');
+  const cancelDownloadButton = document.getElementById('cancel-download-button');
   const saveDownload = document.getElementById('save-download');
   const retryDownloadButton = document.getElementById('retry-download-button');
   const image = document.getElementById('preview-image');
@@ -53,6 +56,21 @@
   let detectedMediaType = 'unknown';
   let detectedAudio = null;
   let hasPreviewedMedia = false;
+  let downloadController = null;
+
+  function setupAndroidAppPromo() {
+    if (!androidAppPromo || !dismissAndroidApp || typeof window === 'undefined') return;
+    const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+    if (!isAndroid) return;
+    let dismissed = false;
+    try { dismissed = window.localStorage.getItem('lee-tech-android-app-dismissed') === '1'; } catch (_) { /* Storage may be blocked. */ }
+    if (dismissed) return;
+    dismissAndroidApp.addEventListener('click', () => {
+      androidAppPromo.hidden = true;
+      try { window.localStorage.setItem('lee-tech-android-app-dismissed', '1'); } catch (_) { /* Continue without persistence. */ }
+    });
+    window.setTimeout(() => { androidAppPromo.hidden = false; }, 1200);
+  }
 
   function selectedFormat() {
     return form.querySelector('input[name="format"]:checked').value;
@@ -592,9 +610,13 @@
     saveDownload.hidden = true;
     saveDownload.removeAttribute('href');
     retryDownloadButton.hidden = true;
+    cancelDownloadButton.hidden = false;
+    cancelDownloadButton.disabled = false;
     nativeQualityInput.disabled = true;
     if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
     downloadObjectUrl = '';
+    downloadController = typeof AbortController === 'undefined' ? null : new AbortController();
+    cancelDownloadButton.hidden = !downloadController;
     loading.querySelector('.spinner').hidden = false;
     loading.hidden = false;
     message.hidden = true;
@@ -605,6 +627,7 @@
         method: 'POST',
         body: data,
         headers: { Accept: 'application/json, application/octet-stream' },
+        ...(downloadController ? { signal: downloadController.signal } : {}),
       });
       if (!response.ok) throw new Error(await responseError(response));
       loadingText.textContent = 'Receiving the file…';
@@ -628,6 +651,7 @@
       showSuccess(`File received: ${filename}. If the automatic save did not start, use “Save ${filename} now” below. Check your browser’s Downloads list; the app cannot confirm a disk save.`);
       notify(`Download complete: ${filename} is ready in your browser.`, 'success');
     } catch (error) {
+      const wasCancelled = Boolean(downloadController?.signal.aborted || error?.name === 'AbortError');
       if (completedBlob && downloadObjectUrl) {
         loading.querySelector('.spinner').hidden = true;
         loadingText.textContent = 'File received — ready for you to save';
@@ -642,17 +666,32 @@
       } else {
         loading.hidden = true;
         const messageText = friendlyNetworkError(error);
-        const canUseDirectDownload = error instanceof TypeError || error?.name === 'AbortError';
+        const canUseDirectDownload = !wasCancelled && (error instanceof TypeError || error?.name === 'AbortError');
         retryDownloadButton.hidden = false;
-        showError(canUseDirectDownload
+        showError(wasCancelled
+          ? 'The transfer was cancelled. You can try it again or use Fast browser download.'
+          : canUseDirectDownload
           ? `${messageText} Use “Fast browser download” to stream the file directly to your device.`
           : messageText);
-        notify('Download interrupted. Use Try download again or Fast browser download.', 'error');
+        notify(wasCancelled ? 'Transfer cancelled. You can retry when ready.' : 'Download interrupted. Use Try download again or Fast browser download.', 'error');
       }
     } finally {
+      cancelDownloadButton.hidden = true;
+      cancelDownloadButton.disabled = true;
+      downloadController = null;
       setFormBusy(false);
       downloadButton.textContent = 'Download media';
     }
+  });
+
+  cancelDownloadButton?.addEventListener('click', () => {
+    if (!downloadController) return;
+    cancelDownloadButton.disabled = true;
+    loadingText.textContent = 'Cancelling transfer…';
+    downloadProgressLabel.hidden = false;
+    downloadProgressLabel.textContent = 'Stopping the request safely…';
+    notify('Cancelling the transfer…');
+    downloadController.abort();
   });
 
   retryDownloadButton?.addEventListener('click', () => {
@@ -690,4 +729,5 @@
 
   refreshOptions();
   updateUrlActions();
+  setupAndroidAppPromo();
 })();

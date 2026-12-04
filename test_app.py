@@ -181,6 +181,8 @@ class DownloaderTests(unittest.TestCase):
         self.assertIn(b'id="download-progress"', response.data)
         self.assertIn(b'id="download-progress-label"', response.data)
         self.assertIn(b'id="direct-download-button"', response.data)
+        self.assertIn(b'id="android-app-promo"', response.data)
+        self.assertIn(b'lee-tech-media-downloader.apk', response.data)
         self.assertIn(b"Fast browser download", response.data)
         self.assertIn(b'name="download-frame"', response.data)
         self.assertIn(b"temporarily buffers", response.data)

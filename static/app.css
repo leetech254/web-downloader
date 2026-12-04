@@ -138,6 +138,18 @@
   text-align: center;
   text-decoration: none;
 }
+.cancel-download-button {
+  width: fit-content;
+  max-width: 100%;
+  border-color: rgba(255, 154, 154, 0.4);
+  background: rgba(122, 55, 65, 0.2);
+  color: #ffd0d0;
+}
+.cancel-download-button:hover:not(:disabled),
+.cancel-download-button:focus-visible {
+  border-color: #ff9a9a;
+  background: rgba(122, 55, 65, 0.34);
+}
 
 .choice input:disabled + span { opacity: .42; cursor: not-allowed; }
 #format-guidance { min-height: 3.2em; }
@@ -377,3 +389,8 @@
     width: 100%;
   }
 }
+
+.android-app-promo{display:flex;align-items:flex-start;gap:14px;max-width:720px;margin:0 auto 18px;padding:17px 18px;border:1px solid rgba(139,157,255,.42);border-radius:15px;background:linear-gradient(120deg,rgba(83,101,190,.25),rgba(17,26,45,.88));box-shadow:0 14px 38px rgba(0,0,0,.16)}
+.android-app-icon{display:grid;flex:none;width:43px;height:43px;place-items:center;border-radius:13px;background:linear-gradient(145deg,#aab5ff,#7185fa);color:#11172c;font-size:28px;font-weight:800}
+.android-app-copy{min-width:0;flex:1}.android-app-kicker{margin:0 0 4px;color:var(--accent-2);font-size:10px;font-weight:800;letter-spacing:1.5px}.android-app-copy h2{margin:0;color:var(--text);font-size:16px}.android-app-copy p:not(.android-app-kicker){margin:5px 0 12px;color:var(--muted);font-size:12px;line-height:1.5}.android-app-actions{display:flex;flex-wrap:wrap;gap:8px}.android-app-actions .button{min-height:38px;padding:0 13px;font-size:12px;text-decoration:none}.android-app-actions .button-secondary{border-color:#465575;background:#151f37;color:#dfe5ff}
+@media(max-width:600px){.android-app-promo{margin:0 0 16px;padding:15px}.android-app-copy h2{font-size:15px}.android-app-actions{display:grid;grid-template-columns:1fr 1fr}.android-app-actions .button{width:100%}}

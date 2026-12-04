@@ -79,6 +79,19 @@
       <p class="intro">Paste a public link from a supported social or media platform. Preview the source, then save video or audio you have permission to use.</p>
     </section>
 
+    <aside id="android-app-promo" class="android-app-promo" aria-labelledby="android-app-title" hidden>
+      <span class="android-app-icon" aria-hidden="true">↓</span>
+      <div class="android-app-copy">
+        <p class="android-app-kicker">ANDROID APP</p>
+        <h2 id="android-app-title">Download the Media Downloader app</h2>
+        <p>Keep Lee Tech in your pocket for faster access on Android. The APK is 135 KB.</p>
+        <div class="android-app-actions">
+          <a class="button button-primary" href="{{ url_for('static', filename='lee-tech-media-downloader.apk', v=static_asset_version) }}" download="lee-tech-media-downloader.apk">Download APK</a>
+          <button id="dismiss-android-app" class="button button-secondary" type="button">Not now</button>
+        </div>
+      </div>
+    </aside>
+
     <section class="panel" aria-label="Download options">
         <form id="download-form" action="/download" method="post" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -214,6 +227,7 @@
             <strong id="loading-text">Preparing your file…</strong>
             <p id="download-progress-label" class="hint" hidden></p>
             <progress id="download-progress" max="100" value="0" aria-label="Download transfer progress" hidden></progress>
+            <button id="cancel-download-button" class="button button-secondary cancel-download-button" type="button" hidden>Cancel transfer</button>
             <a id="save-download" class="button button-secondary save-download" href="#" download hidden>Save file now</a>
             <button id="retry-download-button" class="button button-secondary retry-download-button" type="button" hidden>Try download again</button>
           </div>
