@@ -237,6 +237,24 @@ test('plays previewed media inside the page without opening the source platform'
   assert.match(env.elements.get('message').textContent, /Playback is ready/i);
 });
 
+test('shows the embedded player card while playback media is buffering', async () => {
+  let resolveDownload;
+  const pendingDownload = new Promise((resolve) => { resolveDownload = resolve; });
+  const env = makeEnvironment(pendingDownload);
+  await env.preview();
+  env.elements.get('preview-play-button').click();
+  await Promise.resolve();
+  assert.equal(env.elements.get('download-video-player').hidden, false);
+  assert.equal(env.elements.get('download-audio-player').hidden, true);
+  assert.match(env.elements.get('download-player-label').textContent, /Buffering media/i);
+  resolveDownload(new Response(new Uint8Array([1, 2, 3]), {
+    headers: { 'Content-Type': 'video/mp4', 'Content-Disposition': 'attachment; filename="buffered.mp4"' },
+  }));
+  await env.elements.get('preview-play-button').pendingClick;
+  assert.equal(env.elements.get('download-video-player').hidden, false);
+  assert.match(env.elements.get('download-player-label').textContent, /Play the media here/i);
+});
+
 test('shows accessible lifecycle notifications for preview and completed download', async () => {
   const response = new Response(new Uint8Array([1, 2]), {
     headers: {

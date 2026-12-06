@@ -404,3 +404,5 @@
 .preview-play-button{display:inline-flex;width:fit-content;min-height:34px;align-items:center;margin-top:9px;padding:0 11px;font-size:11px;text-decoration:none}.preview-play-button:hover{border-color:var(--accent);background:rgba(139,157,255,.16)}
 
 .download-player-label{margin:2px 0 0}.download-player{display:block;width:100%;max-height:320px;border-radius:10px;background:#050914}.download-player[hidden]{display:none}
+
+.download-player{min-height:52px;outline:1px solid rgba(139,157,255,.2);outline-offset:2px}.download-player:not([src]){opacity:.72}.download-player-label{font-weight:600;color:#cbd4ff}

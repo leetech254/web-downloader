@@ -97,6 +97,7 @@
       if (!player) return;
       player.pause?.();
       player.removeAttribute('src');
+      player.removeAttribute('poster');
       player.hidden = true;
     });
     if (downloadPlayerLabel) downloadPlayerLabel.hidden = true;
@@ -111,6 +112,18 @@
     player.hidden = false;
     if (downloadPlayerLabel) {
       downloadPlayerLabel.textContent = label;
+      downloadPlayerLabel.hidden = false;
+    }
+  }
+
+  function showBufferingPlayer(mediaType, poster = '') {
+    const player = mediaType === 'audio' ? downloadAudioPlayer : downloadVideoPlayer;
+    if (!player) return;
+    resetDownloadPlayers();
+    if (mediaType !== 'audio' && poster) player.poster = poster;
+    player.hidden = false;
+    if (downloadPlayerLabel) {
+      downloadPlayerLabel.textContent = 'Buffering media for playback…';
       downloadPlayerLabel.hidden = false;
     }
   }
@@ -467,6 +480,7 @@
     downloadProgress.hidden = true;
     downloadProgressLabel.hidden = true;
     message.hidden = true;
+    showBufferingPlayer(detectedMediaType, image.src || '');
     notify('Preparing in-page playback. The media will stay on this page.');
     try {
       const response = await fetch('/download', {
@@ -487,6 +501,7 @@
       notify('In-page playback is ready.', 'success');
     } catch (error) {
       loading.hidden = true;
+      resetDownloadPlayers();
       showError(error?.name === 'AbortError' ? 'Playback preparation was cancelled.' : friendlyNetworkError(error));
       notify('In-page playback could not be prepared. Try again or use Download media.', 'error');
     } finally {
