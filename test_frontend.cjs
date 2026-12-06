@@ -212,6 +212,8 @@ test('defaults to Auto, identifies video, and keeps a valid preview after format
 
   assert.equal(env.elements.get('download-button').disabled, false);
   assert.equal(env.elements.get('direct-download-button').hidden, false);
+  assert.equal(env.elements.get('preview-play-button').hidden, false);
+  assert.equal(env.elements.get('preview-play-button').href, 'https://media.example.test/watch/123');
   assert.match(env.elements.get('format-guidance').textContent, /Detected video/i);
   assert.match(env.elements.get('preview-details').textContent, /Video/);
   env.formatRadios[1].checked = true;
@@ -377,6 +379,9 @@ test('streams byte progress, creates a save link, and reports received-not-disk-
   assert.equal(save.hidden, false);
   assert.equal(save.download, 'sample.mp4');
   assert.equal(save.clickCount, 1);
+  assert.equal(env.elements.get('download-video-player').hidden, false);
+  assert.match(env.elements.get('download-video-player').src, /^blob:mock-download-/);
+  assert.equal(env.elements.get('download-audio-player').hidden, true);
   assert.match(message.textContent, /cannot confirm a disk save/);
   assert.equal(message.attributes.role, 'status');
 });

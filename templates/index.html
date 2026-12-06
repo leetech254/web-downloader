@@ -214,6 +214,7 @@
             <p class="preview-kicker">LINK PREVIEW</p>
             <h2 id="preview-title"></h2>
             <p id="preview-details" class="hint"></p>
+            <a id="preview-play-button" class="button button-secondary preview-play-button" href="#" target="_blank" rel="noopener noreferrer" hidden>Play source ↗</a>
           </div>
         </article>
 
@@ -233,6 +234,9 @@
             <progress id="download-progress" max="100" value="0" aria-label="Download transfer progress" hidden></progress>
             <button id="cancel-download-button" class="button button-secondary cancel-download-button" type="button" hidden>Cancel transfer</button>
             <a id="save-download" class="button button-secondary save-download" href="#" download hidden>Save file now</a>
+            <p id="download-player-label" class="hint download-player-label" hidden>Play the received media before saving it:</p>
+            <video id="download-video-player" class="download-player" controls playsinline preload="metadata" hidden aria-label="Play received video"></video>
+            <audio id="download-audio-player" class="download-player" controls preload="metadata" hidden aria-label="Play received audio"></audio>
             <button id="retry-download-button" class="button button-secondary retry-download-button" type="button" hidden>Try download again</button>
           </div>
         </div>

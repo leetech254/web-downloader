@@ -20,6 +20,7 @@
   const qualityGuidance = document.getElementById('quality-guidance');
   const formatRadios = Array.from(form.querySelectorAll('input[name="format"]'));
   const preview = document.getElementById('preview');
+  const previewPlayButton = document.getElementById('preview-play-button');
   const message = document.getElementById('message');
   const loading = document.getElementById('loading');
   const loadingText = document.getElementById('loading-text');
@@ -27,6 +28,9 @@
   const downloadProgressLabel = document.getElementById('download-progress-label');
   const cancelDownloadButton = document.getElementById('cancel-download-button');
   const saveDownload = document.getElementById('save-download');
+  const downloadPlayerLabel = document.getElementById('download-player-label');
+  const downloadVideoPlayer = document.getElementById('download-video-player');
+  const downloadAudioPlayer = document.getElementById('download-audio-player');
   const retryDownloadButton = document.getElementById('retry-download-button');
   const image = document.getElementById('preview-image');
   const cookieInput = document.getElementById('cookies');
@@ -86,6 +90,26 @@
     const file = cookieInput?.files?.[0];
     const cookieState = file ? `${file.name}:${file.size}:${file.lastModified}` : '';
     return `${urlInput.value.trim()}\n${cookieState}\n${cookieAck?.checked ? 'acknowledged' : 'not-acknowledged'}\n${browserCookieBrowser?.value || ''}\n${browserCookieProfile?.value || ''}\n${browserCookieKeyring?.value || ''}\n${browserCookieAck?.checked ? 'browser-acknowledged' : 'not-acknowledged'}`;
+  }
+
+  function resetDownloadPlayers() {
+    [downloadVideoPlayer, downloadAudioPlayer].forEach((player) => {
+      if (!player) return;
+      player.pause?.();
+      player.removeAttribute('src');
+      player.hidden = true;
+    });
+    if (downloadPlayerLabel) downloadPlayerLabel.hidden = true;
+  }
+
+  function showDownloadPlayer(blob, filename) {
+    const isAudio = blob.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus)$/i.test(filename);
+    const player = isAudio ? downloadAudioPlayer : downloadVideoPlayer;
+    if (!player || !downloadObjectUrl) return;
+    resetDownloadPlayers();
+    player.src = downloadObjectUrl;
+    player.hidden = false;
+    if (downloadPlayerLabel) downloadPlayerLabel.hidden = false;
   }
 
   function updateUrlActions() {
@@ -230,6 +254,10 @@
     formatRadios.forEach((radio) => { radio.disabled = false; });
     updateFormatGuidance();
     preview.hidden = true;
+    if (previewPlayButton) {
+      previewPlayButton.hidden = true;
+      previewPlayButton.removeAttribute('href');
+    }
     image.hidden = true;
     message.hidden = true;
     message.textContent = '';
@@ -242,6 +270,7 @@
     downloadProgressLabel.textContent = '';
     saveDownload.hidden = true;
     saveDownload.removeAttribute('href');
+    resetDownloadPlayers();
     retryDownloadButton.hidden = true;
     if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
     downloadObjectUrl = '';
@@ -565,6 +594,10 @@
       }[result.media_type] || 'Media type unconfirmed';
       const details = [mediaLabel, result.extractor, result.uploader, formatDuration(result.duration)].filter(Boolean);
       document.getElementById('preview-details').textContent = details.join(' · ');
+      if (previewPlayButton && ['video', 'audio'].includes(result.media_type)) {
+        previewPlayButton.href = url;
+        previewPlayButton.hidden = false;
+      }
       if (result.thumbnail) {
         image.src = result.thumbnail;
         image.hidden = false;
@@ -640,6 +673,7 @@
       saveDownload.download = filename;
       saveDownload.textContent = `Save ${filename} now`;
       saveDownload.hidden = false;
+      showDownloadPlayer(completedBlob, filename);
       saveDownload.click();
       retryDownloadButton.hidden = true;
       loading.querySelector('.spinner').hidden = true;
@@ -661,6 +695,7 @@
         downloadProgressLabel.textContent = `${readableBytes(completedBlob.size)} received`;
         saveDownload.hidden = false;
         retryDownloadButton.hidden = true;
+        showDownloadPlayer(completedBlob, saveDownload.download || 'media-download');
         showSuccess(`Your file is ready. Use “Save ${saveDownload.download} now” below to start the browser download.`);
         notify('The file is ready. Use the Save link to finish downloading.', 'success');
       } else {

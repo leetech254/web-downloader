@@ -400,3 +400,7 @@
 @media(max-width:420px){.field-caption{font-size:9px}.url-actions{grid-template-columns:1fr}.url-actions .button:last-child{grid-column:auto}}
 
 .footer-app-link{color:#cbd4ff!important;font-weight:700}.footer-app-link::before{content:'●';margin-right:5px;color:#65d9ac;font-size:8px;vertical-align:middle}.android-app-promo{position:relative}.android-app-kicker{font-size:9px;letter-spacing:1.35px}.android-app-copy h2{letter-spacing:-.2px}.android-app-meta span:first-child{border-color:rgba(101,217,172,.35);color:#b9f3dc}.android-app-install-hint::before{content:'✓';margin-right:5px;color:#65d9ac;font-weight:800}.android-app-actions .button-primary{box-shadow:0 7px 18px rgba(139,157,255,.2)}
+
+.preview-play-button{display:inline-flex;width:fit-content;min-height:34px;align-items:center;margin-top:9px;padding:0 11px;font-size:11px;text-decoration:none}.preview-play-button:hover{border-color:var(--accent);background:rgba(139,157,255,.16)}
+
+.download-player-label{margin:2px 0 0}.download-player{display:block;width:100%;max-height:320px;border-radius:10px;background:#050914}.download-player[hidden]{display:none}
