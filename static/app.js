@@ -102,14 +102,17 @@
     if (downloadPlayerLabel) downloadPlayerLabel.hidden = true;
   }
 
-  function showDownloadPlayer(blob, filename) {
+  function showDownloadPlayer(blob, filename, label = 'Play the received media before saving it:') {
     const isAudio = blob.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus)$/i.test(filename);
     const player = isAudio ? downloadAudioPlayer : downloadVideoPlayer;
     if (!player || !downloadObjectUrl) return;
     resetDownloadPlayers();
     player.src = downloadObjectUrl;
     player.hidden = false;
-    if (downloadPlayerLabel) downloadPlayerLabel.hidden = false;
+    if (downloadPlayerLabel) {
+      downloadPlayerLabel.textContent = label;
+      downloadPlayerLabel.hidden = false;
+    }
   }
 
   function updateUrlActions() {
@@ -256,7 +259,6 @@
     preview.hidden = true;
     if (previewPlayButton) {
       previewPlayButton.hidden = true;
-      previewPlayButton.removeAttribute('href');
     }
     image.hidden = true;
     message.hidden = true;
@@ -446,6 +448,56 @@
     return 'The request was not accepted. Check the link and selected options, then try again.';
   }
 
+  previewPlayButton?.addEventListener('click', async () => {
+    if (!previewKey || currentKey() !== previewKey) {
+      showError('Preview this link again before starting playback.');
+      return;
+    }
+    if (!hasCookieConsent() || !hasBrowserCookieConsent()) return;
+    const data = new FormData(form);
+    data.set('quality', selectedQuality());
+    previewPlayButton.disabled = true;
+    setFormBusy(true);
+    downloadController = typeof AbortController === 'undefined' ? null : new AbortController();
+    cancelDownloadButton.hidden = !downloadController;
+    cancelDownloadButton.disabled = false;
+    loadingText.textContent = 'Preparing playback…';
+    loading.hidden = false;
+    loading.querySelector('.spinner').hidden = false;
+    downloadProgress.hidden = true;
+    downloadProgressLabel.hidden = true;
+    message.hidden = true;
+    notify('Preparing in-page playback. The media will stay on this page.');
+    try {
+      const response = await fetch('/download', {
+        method: 'POST',
+        body: data,
+        headers: { Accept: 'application/octet-stream, application/json' },
+        ...(downloadController ? { signal: downloadController.signal } : {}),
+      });
+      if (!response.ok) throw new Error(await responseError(response));
+      const blob = await readDownload(response);
+      if (!blob.size) throw new Error('The server returned an empty media file.');
+      if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
+      downloadObjectUrl = URL.createObjectURL(blob);
+      showDownloadPlayer(blob, filenameFromResponse(response), 'Play the media here:');
+      loading.querySelector('.spinner').hidden = true;
+      loadingText.textContent = 'Playback ready';
+      showSuccess('Playback is ready below. Press Play to start; the platform page will not open.');
+      notify('In-page playback is ready.', 'success');
+    } catch (error) {
+      loading.hidden = true;
+      showError(error?.name === 'AbortError' ? 'Playback preparation was cancelled.' : friendlyNetworkError(error));
+      notify('In-page playback could not be prepared. Try again or use Download media.', 'error');
+    } finally {
+      cancelDownloadButton.hidden = true;
+      cancelDownloadButton.disabled = true;
+      downloadController = null;
+      previewPlayButton.disabled = false;
+      setFormBusy(false);
+    }
+  });
+
   const lockableControls = [...form.querySelectorAll('input:not([type="hidden"]), select')];
   const originalDisabled = new Map();
   function setFormBusy(busy) {
@@ -595,7 +647,6 @@
       const details = [mediaLabel, result.extractor, result.uploader, formatDuration(result.duration)].filter(Boolean);
       document.getElementById('preview-details').textContent = details.join(' · ');
       if (previewPlayButton && ['video', 'audio'].includes(result.media_type)) {
-        previewPlayButton.href = url;
         previewPlayButton.hidden = false;
       }
       if (result.thumbnail) {

@@ -213,7 +213,6 @@ test('defaults to Auto, identifies video, and keeps a valid preview after format
   assert.equal(env.elements.get('download-button').disabled, false);
   assert.equal(env.elements.get('direct-download-button').hidden, false);
   assert.equal(env.elements.get('preview-play-button').hidden, false);
-  assert.equal(env.elements.get('preview-play-button').href, 'https://media.example.test/watch/123');
   assert.match(env.elements.get('format-guidance').textContent, /Detected video/i);
   assert.match(env.elements.get('preview-details').textContent, /Video/);
   env.formatRadios[1].checked = true;
@@ -222,6 +221,20 @@ test('defaults to Auto, identifies video, and keeps a valid preview after format
   env.elements.get('video-quality').handlers.change();
   assert.equal(env.elements.get('preview').hidden, false);
   assert.equal(env.elements.get('download-button').disabled, false);
+});
+
+test('plays previewed media inside the page without opening the source platform', async () => {
+  const response = new Response(new Uint8Array([1, 2, 3]), {
+    headers: { 'Content-Type': 'video/mp4', 'Content-Disposition': 'attachment; filename="preview.mp4"' },
+  });
+  const env = makeEnvironment(response);
+  await env.preview();
+  env.elements.get('preview-play-button').click();
+  await env.elements.get('preview-play-button').pendingClick;
+  assert.equal(env.fetchCalls.filter((url) => url === '/download').length, 1);
+  assert.equal(env.elements.get('download-video-player').hidden, false);
+  assert.equal(env.elements.get('download-audio-player').hidden, true);
+  assert.match(env.elements.get('message').textContent, /Playback is ready/i);
 });
 
 test('shows accessible lifecycle notifications for preview and completed download', async () => {
