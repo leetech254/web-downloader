@@ -166,12 +166,19 @@ class DownloaderTests(unittest.TestCase):
             "/api/info", data={**data, "csrf_token": "stale-page-token"},
             headers={"Origin": "http://localhost", "Sec-Fetch-Site": "same-origin"},
         )
+        with self.client.session_transaction() as browser_session:
+            browser_session.pop("csrf_token", None)
+        missing_session = self.client.post(
+            "/api/info", data=data,
+            headers={"Origin": "http://localhost", "Sec-Fetch-Site": "same-origin"},
+        )
         cross_site = self.client.post(
             "/api/info", data=data,
             headers={"Origin": "https://browser-domain.example", "Sec-Fetch-Site": "cross-site"},
         )
         self.assertEqual(rewritten.status_code, 200, rewritten.get_data(as_text=True))
         self.assertEqual(stale_token.status_code, 200, stale_token.get_data(as_text=True))
+        self.assertEqual(missing_session.status_code, 200, missing_session.get_data(as_text=True))
         self.assertEqual(cross_site.status_code, 400)
         self.assertIn("not another site", cross_site.json["error"])
 

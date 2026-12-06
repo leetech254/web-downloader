@@ -312,6 +312,10 @@ def _validate_post_security() -> None:
         # rejects cross-site submissions above.
         if origin_mismatch:
             return
+    elif supplied_token and origin and not origin_mismatch and fetch_site == "same-origin":
+        # The page token can outlive a rotated/missing serverless session cookie.
+        # Origin plus Fetch Metadata still proves this POST came from this site.
+        return
     elif origin_mismatch:
         raise InputError("This request must come from the downloader's own origin (same-origin required).")
     elif origin:
