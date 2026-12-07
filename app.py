@@ -21,7 +21,7 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 
 import yt_dlp
 from yt_dlp.extractor import gen_extractor_classes
-from flask import Flask, Response, jsonify, render_template, request, send_file, send_from_directory, session
+from flask import Flask, Response, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 from werkzeug.middleware.proxy_fix import ProxyFix
 from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.wsgi import ClosingIterator
@@ -665,10 +665,20 @@ def documentation():
     )
 
 
+@app.get("/docs/")
+def documentation_trailing_slash():
+    return redirect(url_for("documentation"), code=308)
+
+
 @app.get("/api-playground")
 def api_playground():
     csrf_token = session.setdefault("csrf_token", secrets.token_urlsafe(32))
     return render_template("api_playground.html", csrf_token=csrf_token)
+
+
+@app.get("/api-playground/")
+def api_playground_trailing_slash():
+    return redirect(url_for("api_playground"), code=308)
 
 
 @app.get("/robots.txt")

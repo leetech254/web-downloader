@@ -300,6 +300,13 @@ class DownloaderTests(unittest.TestCase):
         self.assertIn("This playground does not download files", html)
         self.assertIn("api-playground.js", html)
 
+    def test_trailing_slash_public_routes_redirect_to_canonical_urls(self):
+        for source, target in (("/docs/", "/docs"), ("/api-playground/", "/api-playground")):
+            with self.subTest(source=source):
+                response = self.client.get(source)
+                self.assertEqual(response.status_code, 308)
+                self.assertEqual(response.headers["Location"], target)
+
 
     def test_robots_and_sitemap_use_the_configured_origin_and_public_route_only(self):
         with patch.object(downloader, "PUBLIC_SITE_URL", "https://social.example.test"):
