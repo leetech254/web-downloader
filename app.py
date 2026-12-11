@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ipaddress
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -228,14 +229,52 @@ def _options(format_type: str, quality: str, output_template: str) -> dict:
     }
 
 
+def _browser_playback_compatible(media_path: str, media_type: str) -> bool:
+    """Avoid re-encoding files whose codecs are already supported by mobile players."""
+    try:
+        probe = subprocess.run(
+            [
+                "ffprobe", "-v", "error", "-show_entries",
+                "format=format_name:stream=codec_name,codec_type,pix_fmt",
+                "-of", "json", media_path,
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+        metadata = json.loads(probe.stdout or "{}")
+    except (OSError, subprocess.SubprocessError, ValueError, json.JSONDecodeError):
+        return False
+
+    streams = metadata.get("streams") or []
+    formats = str((metadata.get("format") or {}).get("format_name") or "").split(",")
+    if media_type == "video":
+        video = next((item for item in streams if item.get("codec_type") == "video"), None)
+        audio = next((item for item in streams if item.get("codec_type") == "audio"), None)
+        return bool(
+            video
+            and video.get("codec_name") in {"h264", "avc1"}
+            and video.get("pix_fmt") == "yuv420p"
+            and (audio is None or audio.get("codec_name") in {"aac", "mp3"})
+            and any(container in {"mov", "mp4", "m4a"} for container in formats)
+        )
+    if media_type == "audio":
+        audio = next((item for item in streams if item.get("codec_type") == "audio"), None)
+        return bool(audio and audio.get("codec_name") in {"aac", "mp3"})
+    return True
+
+
 def _browser_playback_copy(media_path: str, temp_dir: str, unique_name: str, media_type: str) -> str:
     """Convert playback-only output to codecs supported by mobile HTML media players."""
+    if _browser_playback_compatible(media_path, media_type):
+        return media_path
     if media_type == "video":
         output_path = os.path.join(temp_dir, f"{unique_name}-playback.mp4")
         command = [
             "ffmpeg", "-y", "-i", media_path,
             "-map", "0:v:0", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
             "-movflags", "+faststart", output_path,
         ]
@@ -871,7 +910,14 @@ def download():
         media_type = _media_type(info)
         has_audio = _stream_availability(info, "acodec")
         _validate_format_for_media(format_type, media_type, has_audio)
-        format_options = _options(format_type, quality, output_template)
+        playback_format = format_type
+        playback_quality = quality
+        if playback_requested and format_type == "auto":
+            if media_type == "video":
+                playback_format, playback_quality = "mp4", "1080"
+            elif media_type == "audio":
+                playback_format, playback_quality = "mp3", "192"
+        format_options = _options(playback_format, playback_quality, output_template)
         if cookie_path:
             format_options["cookiefile"] = cookie_path
         if browser_cookies:

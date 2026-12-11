@@ -604,6 +604,19 @@ class DownloaderTests(unittest.TestCase):
         self.assertNotIn("merge_output_format", FakeYoutubeDL.last_options)
         response.close()
 
+    @patch("app.socket.getaddrinfo")
+    @patch("app._browser_playback_copy", side_effect=lambda media_path, *_args: media_path)
+    @patch("app.yt_dlp.YoutubeDL", FakeYoutubeDL)
+    def test_auto_playback_uses_fast_1080p_mp4_selection(self, _playback_copy, resolver):
+        resolver.side_effect = self.public_dns
+        response = self.client.post("/download", data={
+            "url": "https://example.com/watch?v=1", "format": "auto", "quality": "best", "playback": "1"
+        }, headers={"Accept": "application/octet-stream"})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("height<=1080", FakeYoutubeDL.last_options["format"])
+        self.assertEqual(FakeYoutubeDL.last_options["merge_output_format"], "mp4")
+        response.close()
+
     def test_platform_examples_come_from_installed_extractors(self):
         response = self.client.get("/api/platforms")
         self.assertEqual(response.status_code, 200)
