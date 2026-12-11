@@ -77,6 +77,8 @@ SOCKET_TIMEOUT = max(5, int(os.getenv("SOCKET_TIMEOUT", "30")))
 MAX_DOWNLOAD_BYTES = max(1, int(os.getenv("MAX_DOWNLOAD_BYTES", str(1024**3))))
 MAX_DURATION_SECONDS = max(60, int(os.getenv("MAX_DURATION_SECONDS", str(4 * 60 * 60))))
 MAX_CONCURRENT_JOBS = max(1, int(os.getenv("MAX_CONCURRENT_JOBS", "2")))
+JOB_QUEUE_SIZE = max(0, int(os.getenv("JOB_QUEUE_SIZE", str(MAX_CONCURRENT_JOBS * 2))))
+JOB_QUEUE_WAIT_SECONDS = max(0.1, float(os.getenv("JOB_QUEUE_WAIT_SECONDS", "45")))
 CONCURRENT_FRAGMENT_DOWNLOADS = min(16, max(1, int(os.getenv("CONCURRENT_FRAGMENT_DOWNLOADS", "8"))))
 PREVIEW_LIMIT_PER_MINUTE = max(1, int(os.getenv("PREVIEW_LIMIT_PER_MINUTE", "10")))
 PREVIEW_LIMIT_PER_HOUR = max(1, int(os.getenv("PREVIEW_LIMIT_PER_HOUR", "30")))
@@ -91,6 +93,7 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_COOKIE_BYTES + 64 * 1024
 if TRUST_PROXY_HEADERS:
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 _JOB_SLOTS = threading.BoundedSemaphore(MAX_CONCURRENT_JOBS)
+_JOB_CAPACITY = threading.BoundedSemaphore(MAX_CONCURRENT_JOBS + JOB_QUEUE_SIZE)
 _RATE_LIMIT_LOCK = threading.Lock()
 _RATE_LIMIT_BUCKETS: dict[tuple[str, str], tuple[deque[float], int]] = {}
 _RATE_LIMIT_LAST_SWEEP = time.monotonic()
@@ -575,9 +578,17 @@ def _user_error(error: Exception) -> str:
 
 
 def _acquire_slot():
-    if not _JOB_SLOTS.acquire(blocking=False):
+    if not _JOB_CAPACITY.acquire(blocking=False):
         return False
-    return True
+    if _JOB_SLOTS.acquire(timeout=JOB_QUEUE_WAIT_SECONDS):
+        return True
+    _JOB_CAPACITY.release()
+    return False
+
+
+def _release_slot():
+    _JOB_SLOTS.release()
+    _JOB_CAPACITY.release()
 
 
 def _enforce_client_rate_limit(action: str) -> int | None:
@@ -814,7 +825,7 @@ def api_info():
         )
     if not _acquire_slot():
         return _download_error(
-            "The downloader is busy. Please wait a few seconds and try again.",
+            "All download workers and the waiting queue are currently occupied. Please retry in about 15 seconds.",
             429,
             code="busy",
             retry_after=15,
@@ -858,7 +869,7 @@ def api_info():
     finally:
         if temp_dir:
             shutil.rmtree(temp_dir, ignore_errors=True)
-        _JOB_SLOTS.release()
+        _release_slot()
 
 
 @app.post("/download")
@@ -874,7 +885,7 @@ def download():
         )
     if not _acquire_slot():
         return _download_error(
-            "The downloader is busy. Please wait a few seconds and try again.",
+            "All download workers and the waiting queue are currently occupied. Please retry in about 15 seconds.",
             429,
             code="busy",
             retry_after=15,
@@ -971,7 +982,7 @@ def download():
     finally:
         if temp_dir:
             shutil.rmtree(temp_dir, ignore_errors=True)
-        _JOB_SLOTS.release()
+        _release_slot()
 
 
 if __name__ == "__main__":

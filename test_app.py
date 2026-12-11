@@ -1,6 +1,8 @@
 import os
 import stat
 import tempfile
+import threading
+import time
 import unittest
 from xml.etree.ElementTree import fromstring
 from io import BytesIO
@@ -816,6 +818,90 @@ class DownloaderTests(unittest.TestCase):
         self.assertIn(b"invalid_request", response.data)
         self.assertIn(b'by <strong>Lee Tech</strong>', response.data)
         self.assertIn(b"Only save content you have permission to download.", response.data)
+
+    def test_queue_waiter_acquires_after_running_job_releases(self):
+        original_slots = downloader._JOB_SLOTS
+        original_capacity = downloader._JOB_CAPACITY
+        original_wait = downloader.JOB_QUEUE_WAIT_SECONDS
+        try:
+            downloader._JOB_SLOTS = threading.BoundedSemaphore(1)
+            downloader._JOB_CAPACITY = threading.BoundedSemaphore(2)
+            downloader.JOB_QUEUE_WAIT_SECONDS = 0.5
+            self.assertTrue(downloader._acquire_slot())
+            acquired = []
+
+            def wait_for_slot():
+                acquired.append(downloader._acquire_slot())
+
+            waiter = threading.Thread(target=wait_for_slot)
+            waiter.start()
+            time.sleep(0.05)
+            self.assertFalse(downloader._JOB_CAPACITY.acquire(blocking=False))
+            downloader._release_slot()
+            waiter.join(timeout=1)
+            self.assertEqual(acquired, [True])
+            downloader._release_slot()
+        finally:
+            downloader._JOB_SLOTS = original_slots
+            downloader._JOB_CAPACITY = original_capacity
+            downloader.JOB_QUEUE_WAIT_SECONDS = original_wait
+
+    def test_queue_capacity_and_timeout_are_bounded(self):
+        original_slots = downloader._JOB_SLOTS
+        original_capacity = downloader._JOB_CAPACITY
+        original_wait = downloader.JOB_QUEUE_WAIT_SECONDS
+        try:
+            downloader._JOB_SLOTS = threading.BoundedSemaphore(1)
+            downloader._JOB_CAPACITY = threading.BoundedSemaphore(1)
+            downloader.JOB_QUEUE_WAIT_SECONDS = 0.05
+            self.assertTrue(downloader._acquire_slot())
+            self.assertFalse(downloader._acquire_slot())
+            downloader._release_slot()
+            self.assertTrue(downloader._acquire_slot())
+            downloader._release_slot()
+        finally:
+            downloader._JOB_SLOTS = original_slots
+            downloader._JOB_CAPACITY = original_capacity
+            downloader.JOB_QUEUE_WAIT_SECONDS = original_wait
+
+    @patch("app.socket.getaddrinfo")
+    @patch("app.yt_dlp.YoutubeDL", FakeYoutubeDL)
+    def test_preview_releases_queue_capacity_after_completion(self, resolver):
+        resolver.side_effect = self.public_dns
+        original_slots = downloader._JOB_SLOTS
+        original_capacity = downloader._JOB_CAPACITY
+        try:
+            downloader._JOB_SLOTS = threading.BoundedSemaphore(1)
+            downloader._JOB_CAPACITY = threading.BoundedSemaphore(1)
+            response = self.client.post("/api/info", data={
+                "url": "https://example.com/watch?v=1", "format": "auto", "quality": "best"
+            })
+            self.assertEqual(response.status_code, 200)
+            self.assertTrue(downloader._JOB_CAPACITY.acquire(blocking=False))
+            downloader._JOB_CAPACITY.release()
+        finally:
+            downloader._JOB_SLOTS = original_slots
+            downloader._JOB_CAPACITY = original_capacity
+
+    @patch("app.socket.getaddrinfo")
+    @patch("app.yt_dlp.YoutubeDL", FakeYoutubeDL)
+    def test_download_releases_queue_capacity_after_completion(self, resolver):
+        resolver.side_effect = self.public_dns
+        original_slots = downloader._JOB_SLOTS
+        original_capacity = downloader._JOB_CAPACITY
+        try:
+            downloader._JOB_SLOTS = threading.BoundedSemaphore(1)
+            downloader._JOB_CAPACITY = threading.BoundedSemaphore(1)
+            response = self.client.post("/download", data={
+                "url": "https://example.com/watch?v=1", "format": "mp4", "quality": "720"
+            }, headers={"Accept": "application/octet-stream"})
+            self.assertEqual(response.status_code, 200)
+            response.close()
+            self.assertTrue(downloader._JOB_CAPACITY.acquire(blocking=False))
+            downloader._JOB_CAPACITY.release()
+        finally:
+            downloader._JOB_SLOTS = original_slots
+            downloader._JOB_CAPACITY = original_capacity
 
 
 if __name__ == "__main__":
