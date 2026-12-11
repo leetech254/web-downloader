@@ -481,6 +481,7 @@
     if (!hasCookieConsent() || !hasBrowserCookieConsent()) return;
     const data = new FormData(form);
     data.set('quality', selectedQuality());
+    data.set('playback', '1');
     previewPlayButton.disabled = true;
     setFormBusy(true);
     downloadController = typeof AbortController === 'undefined' ? null : new AbortController();

@@ -9,6 +9,7 @@ import re
 import secrets
 import shutil
 import socket
+import subprocess
 import tempfile
 import threading
 import time
@@ -225,6 +226,39 @@ def _options(format_type: str, quality: str, output_template: str) -> dict:
         "outtmpl": output_template,
         "merge_output_format": "mp4",
     }
+
+
+def _browser_playback_copy(media_path: str, temp_dir: str, unique_name: str, media_type: str) -> str:
+    """Convert playback-only output to codecs supported by mobile HTML media players."""
+    if media_type == "video":
+        output_path = os.path.join(temp_dir, f"{unique_name}-playback.mp4")
+        command = [
+            "ffmpeg", "-y", "-i", media_path,
+            "-map", "0:v:0", "-map", "0:a?",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart", output_path,
+        ]
+    elif media_type == "audio":
+        output_path = os.path.join(temp_dir, f"{unique_name}-playback.m4a")
+        command = [
+            "ffmpeg", "-y", "-i", media_path,
+            "-vn", "-c:a", "aac", "-b:a", "192k",
+            "-movflags", "+faststart", output_path,
+        ]
+    else:
+        return media_path
+
+    subprocess.run(
+        command,
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        timeout=300,
+    )
+    if not os.path.isfile(output_path) or os.path.getsize(output_path) == 0:
+        raise RuntimeError("FFmpeg produced no browser-compatible playback file")
+    return output_path
 
 
 def _browser_cookie_options() -> tuple | None:
@@ -813,6 +847,7 @@ def download():
         browser_cookies = _browser_cookie_options()
         format_type = request.form.get("format", "auto")
         quality = request.form.get("quality", "1080")
+        playback_requested = request.form.get("playback") == "1"
         if format_type not in VALID_FORMATS:
             raise InputError("Choose Auto, MP4 video, MP3 audio, or original format.")
         _validate_quality(format_type, quality)
@@ -853,6 +888,8 @@ def download():
         if not candidates:
             raise RuntimeError("No media file was produced")
         media_path = max(candidates, key=os.path.getsize)
+        if playback_requested:
+            media_path = _browser_playback_copy(media_path, temp_dir, unique_name, media_type)
         if os.path.getsize(media_path) > MAX_DOWNLOAD_BYTES:
             raise InputError("This file exceeds the server's configured download-size limit.")
 

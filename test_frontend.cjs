@@ -157,8 +157,16 @@ function makeEnvironment(downloadResponse, { mediaType = 'video', hasAudio = tru
     revokeObjectURL: (urlValue) => objectUrls.delete(urlValue),
   };
 
+  let lastFormData = null;
   class FakeFormData {
-    set() {}
+    constructor() {
+      this.values = {};
+      lastFormData = this;
+    }
+
+    set(name, value) {
+      this.values[name] = value;
+    }
   }
 
   const fetchCalls = [];
@@ -199,6 +207,7 @@ function makeEnvironment(downloadResponse, { mediaType = 'video', hasAudio = tru
     formatRadios,
     fetchCalls,
     objectUrls,
+    get formData() { return lastFormData; },
     preview: async () => get('preview-button').handlers.click(),
     paste: async (value) => {
       url.value = value;
@@ -247,6 +256,7 @@ test('plays previewed media inside the page without opening the source platform'
   env.elements.get('preview-play-button').click();
   await env.elements.get('preview-play-button').pendingClick;
   assert.equal(env.fetchCalls.filter((url) => url === '/download').length, 1);
+  assert.equal(env.formData.values.playback, '1');
   assert.equal(env.elements.get('download-video-player').hidden, false);
   assert.equal(env.elements.get('download-audio-player').hidden, true);
   assert.equal(env.elements.get('download-video-player').playCount, 1);
