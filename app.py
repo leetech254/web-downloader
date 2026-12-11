@@ -255,7 +255,7 @@ def _browser_playback_compatible(media_path: str, media_type: str) -> bool:
         return bool(
             video
             and video.get("codec_name") in {"h264", "avc1"}
-            and video.get("pix_fmt") == "yuv420p"
+            and video.get("pix_fmt") in {"yuv420p", "yuvj420p"}
             and (audio is None or audio.get("codec_name") in {"aac", "mp3"})
             and any(container in {"mov", "mp4", "m4a"} for container in formats)
         )
@@ -274,7 +274,7 @@ def _browser_playback_copy(media_path: str, temp_dir: str, unique_name: str, med
         command = [
             "ffmpeg", "-y", "-i", media_path,
             "-map", "0:v:0", "-map", "0:a?",
-            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
+            "-c:v", "libx264", "-preset", "superfast", "-crf", "28",
             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
             "-movflags", "+faststart", output_path,
         ]
@@ -914,7 +914,7 @@ def download():
         playback_quality = quality
         if playback_requested and format_type == "auto":
             if media_type == "video":
-                playback_format, playback_quality = "mp4", "1080"
+                playback_format, playback_quality = "mp4", "720"
             elif media_type == "audio":
                 playback_format, playback_quality = "mp3", "192"
         format_options = _options(playback_format, playback_quality, output_template)
