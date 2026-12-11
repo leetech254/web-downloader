@@ -103,16 +103,28 @@
     if (downloadPlayerLabel) downloadPlayerLabel.hidden = true;
   }
 
-  function showDownloadPlayer(blob, filename, label = 'Play the received media before saving it:') {
+  function showDownloadPlayer(blob, filename, label = 'Play the received media here:') {
     const isAudio = blob.type.startsWith('audio/') || /\.(mp3|m4a|aac|wav|ogg|opus)$/i.test(filename);
     const player = isAudio ? downloadAudioPlayer : downloadVideoPlayer;
-    if (!player || !downloadObjectUrl) return;
+    if (!player || !downloadObjectUrl) return null;
     resetDownloadPlayers();
     player.src = downloadObjectUrl;
     player.hidden = false;
     if (downloadPlayerLabel) {
       downloadPlayerLabel.textContent = label;
       downloadPlayerLabel.hidden = false;
+    }
+    return player;
+  }
+
+  async function startDownloadPlayer(player) {
+    if (!player || typeof player.play !== 'function') return false;
+    player.load?.();
+    try {
+      await player.play();
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -494,11 +506,19 @@
       if (!blob.size) throw new Error('The server returned an empty media file.');
       if (downloadObjectUrl) URL.revokeObjectURL(downloadObjectUrl);
       downloadObjectUrl = URL.createObjectURL(blob);
-      showDownloadPlayer(blob, filenameFromResponse(response), 'Play the media here:');
+      const player = showDownloadPlayer(blob, filenameFromResponse(response), 'Starting playback here…');
+      const started = await startDownloadPlayer(player);
       loading.querySelector('.spinner').hidden = true;
-      loadingText.textContent = 'Playback ready';
-      showSuccess('Playback is ready below. Press Play to start; the platform page will not open.');
-      notify('In-page playback is ready.', 'success');
+      if (downloadPlayerLabel) {
+        downloadPlayerLabel.textContent = started
+          ? 'Playing media here:'
+          : 'Playback is ready here — tap the player to start it.';
+      }
+      loadingText.textContent = started ? 'Playing now' : 'Playback ready';
+      showSuccess(started
+        ? 'Playing directly in the downloader. No second download was started.'
+        : 'Playback is ready below. Tap the player to start; the platform page will not open.');
+      notify(started ? 'In-page playback started.' : 'In-page playback is ready.', 'success');
     } catch (error) {
       loading.hidden = true;
       resetDownloadPlayers();

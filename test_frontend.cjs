@@ -22,6 +22,9 @@ class FakeElement {
     this.children = [];
     this.clickCount = 0;
     this.submitCount = 0;
+    this.playCount = 0;
+    this.loadCount = 0;
+    this.autoplayBlocked = false;
     this.blockFirstClick = false;
     this.classList = {
       add: () => {},
@@ -61,6 +64,16 @@ class FakeElement {
     this.submitCount += 1;
   }
 
+  load() {
+    this.loadCount += 1;
+  }
+
+  play() {
+    this.playCount += 1;
+    if (this.autoplayBlocked) return Promise.reject(new Error('Autoplay blocked'));
+    return Promise.resolve();
+  }
+
   reportValidity() {
     return true;
   }
@@ -93,7 +106,7 @@ class FakeElement {
   }
 }
 
-function makeEnvironment(downloadResponse, { mediaType = 'video', hasAudio = true, infoResponse = null } = {}) {
+function makeEnvironment(downloadResponse, { mediaType = 'video', hasAudio = true, infoResponse = null, autoplayBlocked = false } = {}) {
   const elements = new Map();
   const scheduledTimers = [];
   const get = (id) => {
@@ -116,6 +129,8 @@ function makeEnvironment(downloadResponse, { mediaType = 'video', hasAudio = tru
   audioQuality.disabled = true;
   const spinner = get('spinner');
   get('loading').spinner = spinner;
+  get('download-video-player').autoplayBlocked = autoplayBlocked;
+  get('download-audio-player').autoplayBlocked = autoplayBlocked;
 
   form.querySelector = (selector) => selector === 'input[name="format"]:checked' ? formatRadios.find((radio) => radio.checked) : null;
   form.querySelectorAll = (selector) => {
@@ -234,7 +249,10 @@ test('plays previewed media inside the page without opening the source platform'
   assert.equal(env.fetchCalls.filter((url) => url === '/download').length, 1);
   assert.equal(env.elements.get('download-video-player').hidden, false);
   assert.equal(env.elements.get('download-audio-player').hidden, true);
-  assert.match(env.elements.get('message').textContent, /Playback is ready/i);
+  assert.equal(env.elements.get('download-video-player').playCount, 1);
+  assert.equal(env.elements.get('download-video-player').loadCount, 1);
+  assert.match(env.elements.get('message').textContent, /Playing directly|Playback is ready/i);
+  assert.match(env.elements.get('download-player-label').textContent, /Playing media here/i);
 });
 
 test('shows the embedded player card while playback media is buffering', async () => {
@@ -252,7 +270,22 @@ test('shows the embedded player card while playback media is buffering', async (
   }));
   await env.elements.get('preview-play-button').pendingClick;
   assert.equal(env.elements.get('download-video-player').hidden, false);
-  assert.match(env.elements.get('download-player-label').textContent, /Play the media here/i);
+  assert.equal(env.elements.get('download-video-player').playCount, 1);
+  assert.match(env.elements.get('download-player-label').textContent, /Playing media here/i);
+});
+
+test('keeps a one-tap fallback when mobile autoplay is blocked', async () => {
+  const response = new Response(new Uint8Array([1, 2, 3]), {
+    headers: { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment; filename="fallback.mp3"' },
+  });
+  const env = makeEnvironment(response, { mediaType: 'audio', autoplayBlocked: true });
+  await env.preview();
+  env.elements.get('preview-play-button').click();
+  await env.elements.get('preview-play-button').pendingClick;
+  assert.equal(env.elements.get('download-audio-player').hidden, false);
+  assert.equal(env.elements.get('download-audio-player').playCount, 1);
+  assert.match(env.elements.get('download-player-label').textContent, /tap the player/i);
+  assert.match(env.elements.get('message').textContent, /Tap the player to start/i);
 });
 
 test('shows accessible lifecycle notifications for preview and completed download', async () => {
